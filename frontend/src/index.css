@@ -255,6 +255,12 @@ body:has(.timer-bar) .toast { --toast-lift: 85px; }
 }
 .timer-bar.flash { animation: timerflash 0.4s ease-in-out 3; }
 @keyframes timerflash { 50% { background: #2a4d2a; } }
+/* Above .toast (z-index 100), so a toast cannot show through the blackout. */
+.idle-screen {
+  position: fixed; inset: 0; z-index: 110;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.idle-screen.flash { animation: timerflash 0.4s ease-in-out 3; }
 /* #229: the -30s/+30s buttons are text now, not a single glyph, so they
    need room to grow past the app's fixed 44x44 .btn-icon box instead of
    clipping -- min-width/min-height keep the 44px floor at every width. */

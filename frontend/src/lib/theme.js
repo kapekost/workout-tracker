@@ -39,6 +39,9 @@ export const colors = {
   // active-tab second tone; muted3 is the inactive-tab second tone.
   accentDeep: '#8fae22',
   muted3: '#6b6b6b',
+
+  // The Workout idle screen. Pure black, not `bg`: an OLED pixel is only off at true black.
+  idleBg: '#000000',
 }
 
 // Mixes a hex colour toward white by `amount` (0-1). Used for the day icons'
