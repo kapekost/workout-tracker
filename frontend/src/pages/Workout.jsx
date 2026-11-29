@@ -4,6 +4,8 @@ import { api } from '../api'
 import { DAY_COLORS } from '../data/workoutPlan'
 import { usePlan } from '../lib/planContext'
 import TimerBar from '../components/TimerBar'
+import IdleScreen from '../components/IdleScreen'
+import { useIdleScreen } from '../lib/useIdleScreen'
 import SessionClock from '../components/SessionClock'
 import ExerciseCuesModal from '../components/ExerciseCuesModal'
 import Skeleton from '../components/Skeleton'
@@ -270,6 +272,10 @@ export default function Workout() {
   const [restTargetSec, setRestTargetSec] = useRestPreference(90)
   const [pausedRem, setPausedRem] = useState(() => loadRestTimer(sessionId)?.pausedRem ?? null)
   const { held: wakeLockHeld } = useWakeLock(true)
+  const [flash, setFlash] = useState(false) // rest-over signal, shared by TimerBar and the idle screen
+  const paused = pausedRem != null
+  const resting = restStartMs != null || paused
+  const idle = useIdleScreen({ resting: resting && !!session && !summary })
   const [lastPerf, setLastPerf] = useState({}) // exercise_id -> {sets,...} | null
   const [notes, setNotes] = useState({})
   // Which note is open, and what has been typed into it so far — one object
@@ -606,16 +612,20 @@ export default function Workout() {
       <Toast toast={toast} />
       <div role="status" aria-live="polite" style={VISUALLY_HIDDEN}>{announcement}</div>
       <TimerBar
+        resting={resting}
         restStartMs={restStartMs}
         restTargetSec={restTargetSec}
         onAddRest={(d) => setRestTargetSec(t => Math.max(0, t + d))}
         onSkipRest={() => { setRestStartMs(null); setPausedRem(null) }}
         color={color}
-        paused={pausedRem != null}
+        paused={paused}
         pausedRem={pausedRem}
         onTogglePause={togglePause}
         hasLoggedSets={sets.length > 0}
+        flash={flash}
+        onFlash={setFlash}
       />
+      {idle && <IdleScreen restStartMs={restStartMs} restTargetSec={restTargetSec} paused={paused} pausedRem={pausedRem} flash={flash} />}
 
       {/* Header. The right-hand slot below used to sit empty (a
           justify-content: space-between row with only one child) while

@@ -5,9 +5,10 @@ import { track } from '../lib/analytics'
 import { colors, type, icon } from '../lib/theme'
 import { IconPlay, IconPause } from '../icons'
 
-export default function TimerBar({ restStartMs, restTargetSec, onAddRest, onSkipRest, color, paused, pausedRem, onTogglePause, hasLoggedSets = true }) {
+// `resting`, `flash` and `onFlash` are owned by Workout, which also drives the
+// idle screen that covers this bar: both need the same signal.
+export default function TimerBar({ resting, restStartMs, restTargetSec, onAddRest, onSkipRest, color, paused, pausedRem, onTogglePause, hasLoggedSets = true, flash, onFlash }) {
   const [now, setNow] = useState(Date.now())
-  const [flash, setFlash] = useState(false)
   const [announce, setAnnounce] = useState('')
   const firedRef = useRef(false)
   const pendingRef = useRef(false)
@@ -20,10 +21,9 @@ export default function TimerBar({ restStartMs, restTargetSec, onAddRest, onSkip
   // reset the "done" latch whenever a new rest period starts
   useEffect(() => {
     if (restStartMs == null) return // pause/end — don't reset the beep latch
-    firedRef.current = false; pendingRef.current = false; setFlash(false); setAnnounce('')
+    firedRef.current = false; pendingRef.current = false; onFlash(false); setAnnounce('')
   }, [restStartMs])
 
-  const resting = restStartMs != null || paused
   const rem = paused ? (pausedRem ?? 0) : (restStartMs != null ? remainingSeconds(restStartMs, restTargetSec, now) : 0)
   // Before the first set of the session, "READY / —:—" implies a timer
   // that's about to run, which isn't true yet — nothing has started it.
@@ -34,7 +34,7 @@ export default function TimerBar({ restStartMs, restTargetSec, onAddRest, onSkip
   function signalEnd() {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     playBeep(); navigator.vibrate?.([300,150,300])
-    if (!reduce) { setFlash(true); setTimeout(() => setFlash(false), 1300) }
+    if (!reduce) { onFlash(true); setTimeout(() => onFlash(false), 1300) }
   }
 
   useEffect(() => {
