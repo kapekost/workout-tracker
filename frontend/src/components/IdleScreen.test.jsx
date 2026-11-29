@@ -3,10 +3,12 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { render, screen, act } from '@testing-library/react'
 import IdleScreen from './IdleScreen'
-import { colors } from '../lib/theme'
+import { colors, type } from '../lib/theme'
 
 function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16)
+  let h = hex.slice(1)
+  if (h.length === 3) h = [...h].map((c) => c + c).join('') // #fff -> #ffffff
+  const n = parseInt(h, 16)
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
 }
 
@@ -34,11 +36,31 @@ describe('IdleScreen', () => {
     expect(screen.getByText('0:45')).toBeInTheDocument()
   })
 
-  it('uses the idle background token and the muted text colour', () => {
+  it('uses the idle background token and the muted text colour for an ordinary rest', () => {
     const { container } = render(<IdleScreen {...base} />)
     const root = container.querySelector('.idle-screen')
     expect(root.style.backgroundColor).toBe(hexToRgb(colors.idleBg))
     expect(screen.getByText('1:30').style.color).toBe(hexToRgb(colors.muted))
+  })
+
+  it("the clock matches the live bar's font explicitly, since this overlay sits outside .timer-bar and can't inherit it", () => {
+    render(<IdleScreen {...base} />)
+    expect(screen.getByText('1:30').style.fontFamily).toContain('JetBrains Mono')
+  })
+
+  it("the clock's font-size is set explicitly, so it doesn't inherit .rest-clock's narrow-bar shrink", () => {
+    render(<IdleScreen {...base} />)
+    expect(screen.getByText('1:30').style.fontSize).toBe(type.size.display)
+  })
+
+  it('PAUSED and GO read brighter (colors.text) than an ordinary rest (colors.muted)', () => {
+    const { rerender } = render(<IdleScreen {...base} paused={true} pausedRem={45} />)
+    expect(screen.getByText('PAUSED').style.color).toBe(hexToRgb(colors.text))
+    expect(screen.getByText('0:45').style.color).toBe(hexToRgb(colors.text))
+
+    rerender(<IdleScreen {...base} restStartMs={Date.now() - 91_000} />) // past the 90s target: GO
+    expect(screen.getByText('GO').style.color).toBe(hexToRgb(colors.text))
+    expect(screen.getByText('0:00').style.color).toBe(hexToRgb(colors.text))
   })
 
   it('flashes only when the parent says so', () => {

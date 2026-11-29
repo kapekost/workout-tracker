@@ -308,7 +308,7 @@ body:has(.timer-bar) .toast { --toast-lift: 85px; }
 }
 /* Keep this block after every rule that sets an animation it turns off. */
 @media (prefers-reduced-motion: reduce) {
-  .timer-bar.flash, .toast, .skeleton, .route-fade { animation: none; }
+  .timer-bar.flash, .toast, .skeleton, .route-fade, .idle-screen.flash { animation: none; }
   .recovery-ring circle { transition: none !important; }
   .cues-overlay, .cues-sheet { transition: none !important; }
 }
