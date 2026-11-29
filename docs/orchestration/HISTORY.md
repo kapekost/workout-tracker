@@ -10,6 +10,63 @@
 
 ---
 
+**Session 2026-11-29 (#607 → #609, shipped; #610/#611 filed).** Owner reported the screen sleeping
+during workouts and, in the same conversation, asked for an energy-saving idle view instead of
+always-on-at-full-brightness. Diagnosed first: `useWakeLock` already exists and is correct (the
+Wake Lock API cannot override a manual power-button press, by spec — TimerBar's `🔆 Screen on`
+pill is the way to confirm the lock is actually held); nothing to fix there.
+
+- **#607 filed directly via the GitHub REST API**, not `scripts/create_issue.sh` — this kind of
+  session has no GraphQL access at all, confirmed empirically (`gh repo view`/`gh project view`
+  both 403; plain REST works fine), and Projects v2 has no REST surface to fall back to. Logged as
+  a standing environment gap in `STATE.md`, not an #607-specific one — it'll recur for the next
+  issue an interactive session creates.
+- **UX "feature" review** (`ux-flow`/`ux-visual`/`ux-mobile`, run by a subagent lacking its own
+  dispatch tool, so it did all three passes itself rather than in parallel — flagged honestly in
+  its own report) found real risks before any code existed: a toast could visually fire through
+  the blackout unless the overlay out-ranks it in z-index, the existing rest-over flash cue needed
+  threading through, and the scope needed narrowing from "any inactivity" to "only while resting"
+  so it wouldn't blank exercise notes someone's reading.
+- **Implementation dispatched with worktree isolation** (a lesson from earlier in this same
+  session: the *first* subagent dispatch, for the feature review, ran in the shared checkout and
+  left an incidental `package-lock.json` diff from its own `npm install` — harmless, but confirmed
+  the isolation rule in `GUARDRAILS.md`/`IMPROVEMENTS.md` is there for a reason). Shipped as PR
+  #609: `useIdleScreen` hook (8s threshold, resting-gated, input/modal-aware, swallows the waking
+  tap so it can't also fire a control underneath), `IdleScreen` component, z-index above `.toast`,
+  740 tests, verified live in a real browser at every round, not just by the suite.
+- **UX "change" review on the built PR** found a real High-severity-sounding claim that turned out
+  **false on live verification**: `ux-visual` reasoned from source that the idle clock would
+  inherit the wrong font (Inter, not JetBrains Mono), since `.rest-clock` itself sets no
+  `font-family`. It never checked computed style. `.timer-bar` sets `font-family: 'JetBrains Mono'`
+  at the container level, inherited by `.rest-clock` as a descendant; `.idle-screen` is a
+  `position:fixed` overlay outside that subtree and so needs its own explicit override, which the
+  code already had. Caught mid-fix, before pushing, by checking computed style in an actual
+  browser rather than trusting the review's inheritance analysis — exactly the "a claim needs
+  verification, not just trusting" discipline this file's own 2026-10-03 entries are about,
+  just this time inside a review instead of a merge. Two other findings from that pass *did* hold
+  up and were fixed: the idle clock inherited a responsive font-size shrink meant for the cramped
+  timer bar (opted out explicitly), and idle collapsed REST/PAUSED/GO to one color, losing the
+  "this moment is different" signal right when rest ends (restored, dimmer than the live bar's
+  own accent so it isn't a flash against true black).
+- **The automated opencode review skipped this round** (both free models ended without a JSON
+  verdict), which by this repo's own standing rule makes a manual pass mandatory. Ran `code-review`
+  at high effort against the full diff — first attempt silently reviewed the wrong attached repo
+  (a session-level gap already logged in `IMPROVEMENTS.md` from 2026-08-30/2026-09-09; still not
+  fixed upstream), re-ran with an explicit path + diff range per the known workaround. Found four
+  more real issues, verified against source: the swallow-click guard isn't gesture-scoped (and this
+  one came with a working reproduction, not just reasoning); the activity listeners run non-passive
+  for the whole rest period, not just while idle; nothing marks the covered controls `inert`, so
+  assistive tech can still reach them through the overlay; and idle duplicates a per-second timer
+  the live bar already runs. None judged severe enough to hold up a well-tested, twice-reviewed
+  merge for — filed as #610 (the swallow/listener tuning, needs an owner call on the
+  battery-vs-interruption tradeoff plus on-device latency measurement, neither available here) and
+  #611 (the `inert` fix and the duplicate timer — both real, both sized for their own PR rather
+  than a tack-on at the end of an already-long review cycle).
+- Merged `6b0666d`. Not yet deployed — this was a single feature slotted alongside the mobile-parity
+  work above, not a deploy-boundary tick.
+
+---
+
 **Session 2026-10-25, later (contract tests, then paused).**
 - Merged #581: the app's real API client, auth store and workout store run against the real backend on a throwaway database (`mobile/src/contract/contract.test.ts`, `.github/workflows/mobile-contract.yml`, one shared `scripts/set_dev_password.py`). Two independent reviews (engineering, security); the review bot produced no verdict (all four free models ended without JSON). Mutation-checked locally (not repeated by CI): renaming the backend session cookie fails 6 of 8.
 - Owner paused the rest of the verification path: the mobile app moves to its own project and the work continues after the split. #559 carries the resume list and the list of pieces coupled to this repo; STATE "Needs owner" carries the two decisions for the split.
