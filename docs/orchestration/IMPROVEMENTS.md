@@ -1,6 +1,6 @@
 # Improvements Log
 
-<!-- last-reviewed-count: 74 -->
+<!-- last-reviewed-count: 75 -->
 
 Append one line per entry via `scripts/append_improvement.sh <local|template|unsure> "<note>"` — do
 not edit this file by hand except to resolve a conflict. Reviewed automatically at the end of any
@@ -82,3 +82,4 @@ not edit this file by hand except to resolve a conflict. Reviewed automatically 
 - [local] 2026-10-24: PLAYBOOK step 6 has no note for a branch that falls behind main on the same file; with force-push banned the fix is a merge commit of origin/main (#522, #557 touched home.tsx).
 - [local] 2026-10-24: The deploy step asks for live version == merge SHA, which cannot hold for a mobile-only PR. It should compare backend, frontend, Dockerfile and bootstrap script between the live version and the merge SHA instead (#522).
 - [local] 2026-10-24: gh pr checks --watch can pass the 2-minute tool limit when the bot review job runs (over 3 minutes); poll in short loops instead (#522).
+- [unsure] 2026-11-29: This session (interactive Claude Code, not the scheduled GitHub Actions tick) has no GitHub GraphQL access at all -- 'GitHub GraphQL is not available from Claude Code sessions', confirmed via 'gh repo view'/'gh project view', both 403. Plain REST gh calls (issue create/view/comment) work fine. Projects v2 has no REST surface at all, so create_issue.sh's board-add step, and PLAYBOOK step 2's 'gh project item-list' ranked-queue read, cannot run from this kind of session -- not a credential problem, a platform gap. create_issue.sh also has no graceful fallback for it: set -e means the script dies uncaught right after a successful 'gh issue create', past the warn-and-exit-1 path it already has for the empty-field case (lines 83-86). Real case: #607 created correctly (ready, labeled) via the GitHub REST API directly instead of the script, but could not be added to the board. Fix candidate: catch failures from the gh project view/field-list/item-add calls specifically (not just empty lookups) and emit that same warning. Unsure whether this gap is specific to this session or affects every interactive Claude Code run against this repo, which changes how worth fixing it is.

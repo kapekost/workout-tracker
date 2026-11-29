@@ -40,7 +40,24 @@
   so they deleted none. Their owners or the owner should say which are safe to remove.
 - **One `[unsure]` improvement (2026-10-24).** The auto mode classifier denied `scripts/deploy.sh` although the exact-command allow rule exists in the main checkout's gitignored `.claude/settings.local.json`. Worktrees and sandboxes do not get that file; cause not confirmed. See `IMPROVEMENTS.md`.
 - **#27 (public access)** may be ready to leave its P3 hold; "used for real" is the owner's call.
-  If yes, it needs a spec pass (Cloudflare Tunnel, Home Assistant network-safety review).
+  If yes, it needs a spec pass — mechanism is undecided (Cloudflare Tunnel was never built and the
+  owner does not use Cloudflare, per the 2026-11-04 supersession), Home Assistant network-safety
+  review still applies regardless of mechanism.
+- **#607 (idle-screen battery feature) isn't on the Project board.** Created `ready` this session
+  (type/priority/effort labeled) via the GitHub REST API, but `create_issue.sh`'s board-add step —
+  and `gh project item-list`/`item-add` generally — needs GraphQL, which this kind of session
+  cannot reach at all ("GitHub GraphQL is not available from Claude Code sessions"; confirmed via
+  `gh repo view`/`gh project view`, both 403). Not a credential problem, a platform gap: Projects v2
+  has no REST surface to fall back to. Needs manual board placement, or a tick running where `gh`'s
+  GraphQL calls actually work. UX review (`ux-flow`/`ux-visual`/`ux-mobile`) dispatched in the
+  background against the current Workout screen; its recommendation lands as a comment on #607.
+  See `IMPROVEMENTS.md` for the `create_issue.sh` angle (it crashes uncaught here rather than using
+  its own existing warn-and-exit path).
+- **PRs #541/#520 (old STATE.md/status write-backs) are still open**, unexamined this tick. #520's
+  title references schema v11 / commit `d00803d`, which this file's Status section (`AGENTS.md`)
+  doesn't mention anywhere — worth checking whether `main`'s actual deployed state has drifted from
+  what's recorded here, the same failure class as the 2026-09 STATE.md-drift incident. Flagging
+  rather than guessing; not investigated further this tick.
 
 - **Live smoke test.** Agents have no login, so every deploy ends "health ok, behaviour not verified". A
   throwaway smoke-test profile would fix that but is an auth and secrets topic. Proposal only; no implementation.
