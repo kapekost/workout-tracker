@@ -315,7 +315,7 @@ def build(text, patches, repo, coverage=None):
         if counts["minor"] > len(shown_lines):
             parts.append(f"- and {counts['minor'] - len(shown_lines)} more not shown")
     if len(valid) > MAX_FINDINGS:
-        parts += ["", f"{len(valid) - MAX_FINDINGS} more findings not shown. See the Actions log."]
+        parts += ["", f"{len(valid) - MAX_FINDINGS} more findings not shown."]
     if clean_notes:
         parts += ["", "**Notes**"] + [f"- {n}" for n in clean_notes]
     if coverage and not skipped:
