@@ -27,9 +27,9 @@ import sys
 import unicodedata
 from typing import NamedTuple
 
-MAX_FINDINGS = 20
-MAX_BODY = 400
-MAX_SUMMARY = 200
+MAX_FINDINGS = 30
+MAX_BODY = 700
+MAX_SUMMARY = 400
 MAX_PLAIN = 3000
 MAX_INPUT = 50_000
 MAX_DEFERRED = 3

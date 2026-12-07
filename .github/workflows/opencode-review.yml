@@ -295,10 +295,10 @@ jobs:
             output is posted as a review under this bot's login; it is not the owner's
             approval and never grants the `approved` label.
 
-            Being right matters more than being long. **The length rules below govern the
-            report, not the search.** Look for bugs, regressions, missing tests, broken
-            types, security, data loss and performance bottlenecks; just do not write up
-            more than a reader will act on, and do not re-report what is already handled.
+            Report every finding. Do not cap the length of the report. Write in ASD-STE100
+            style: simple words, short sentences, no filler, no repeats. Look for bugs,
+            regressions, missing tests, broken types, security, data loss and performance
+            bottlenecks. Do not re-report what is already handled.
 
             ## 1. Read what you already said, then look at what changed
 
@@ -326,7 +326,7 @@ jobs:
             A separate step resolves your earlier threads. Say in `summary` which earlier
             findings are now closed.
 
-            ## 2. Report only what a reader would act on
+            ## 2. Give every finding a severity
 
             Give every finding a `severity`:
 
@@ -372,11 +372,11 @@ jobs:
 
             Print exactly this shape, with no prose, heading or code fence around it:
 
-                {"summary": "<one line, max 150 chars>",
+                {"summary": "<one line>",
                  "findings": [
                    {"file": "path/from/repo/root", "line": 42, "severity": "critical|major|minor",
                     "snippet": "<code quoted from the diff at that line>", "blocking": true,
-                    "body": "<one line: what breaks and the failure it causes, max 300 chars>"}
+                    "body": "<one line: what breaks and the failure it causes>"}
                  ],
                  "notes": ["<what you could not verify about the code, one line each>"],
                  "limits": ["<what the sandbox kept you from checking, one line each>"]}
@@ -389,7 +389,6 @@ jobs:
             - `snippet` is a short piece of code copied exactly from the diff at that
               `line`, on one line. A `critical` or `major` finding whose `line` is not on the
               diff, or whose `snippet` is not in that file's patch, is posted as `minor`.
-            - At most 20 findings. Drop the weakest rather than compressing them.
             - Nothing found: `"findings": []` and a `summary` such as `3 files, no findings`.
             - A denied command is not a reason to stop; read the file with the read tool instead.
 
