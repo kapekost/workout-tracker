@@ -27,9 +27,10 @@ import sys
 import unicodedata
 from typing import NamedTuple
 
-MAX_FINDINGS = 20
-MAX_BODY = 400
-MAX_SUMMARY = 200
+MAX_FINDINGS = 30
+MAX_BODY = 700
+MAX_SUMMARY = 400
+MAX_REVIEW = 65_000  # GitHub refuses a body over 65,536 characters
 MAX_PLAIN = 3000
 MAX_INPUT = 50_000
 MAX_DEFERRED = 3
@@ -132,7 +133,7 @@ def commentable_lines(patch):
 
 
 def is_line(value):
-    return isinstance(value, int) and not isinstance(value, bool)
+    return isinstance(value, int) and not isinstance(value, bool) and 0 < value < 10_000_000
 
 
 def confirmed(patch, line, snippet):
@@ -313,6 +314,8 @@ def build(text, patches, repo, coverage=None):
         parts += ["", "**Deferred**"] + shown_lines
         if counts["minor"] > len(shown_lines):
             parts.append(f"- and {counts['minor'] - len(shown_lines)} more not shown")
+    if len(valid) > MAX_FINDINGS:
+        parts += ["", f"{len(valid) - MAX_FINDINGS} more findings not shown."]
     if clean_notes:
         parts += ["", "**Notes**"] + [f"- {n}" for n in clean_notes]
     if coverage and not skipped:
@@ -423,6 +426,19 @@ def with_note(body, note):
     return f"{body[:marker.start()].rstrip()}\n\n{note}\n\n{marker.group().strip()}"
 
 
+def fit(body):
+    """Cuts a body GitHub would refuse, keeping the markers that must end it."""
+    if len(body) <= MAX_REVIEW:
+        return body
+    tail = "\n\n_Cut to fit the GitHub limit._"
+    if "<!-- coverage:partial -->" in body:
+        tail += "\n\n<!-- coverage:partial -->"
+    marker = ROUND_MARKER.search(body)
+    if marker:
+        tail += "\n\n" + marker.group().strip()
+    return body[:MAX_REVIEW - len(tail)] + tail
+
+
 def post_review(repo, pr, head_sha, body, comments, event):
     """Posts the review and returns (result, event actually posted). GitHub answers 422 both
     for a state it refuses (APPROVE while Actions may not approve, REQUEST_CHANGES on the
@@ -434,7 +450,7 @@ def post_review(repo, pr, head_sha, body, comments, event):
 
     def attempt(ev, cs, text):
         return gh([url, "-X", "POST"],
-                  {"commit_id": head_sha, "event": ev, "body": text, "comments": cs})
+                  {"commit_id": head_sha, "event": ev, "body": fit(text), "comments": cs})
 
     folded_body = body
     if comments:
