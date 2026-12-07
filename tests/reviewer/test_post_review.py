@@ -928,3 +928,22 @@ def test_a_partial_review_is_marked_so_the_next_run_reviews_the_whole_pr(tmp_pat
     assert pr.main(["post_review.py", "1", REPO, "a" * 40, str(path)]) == 0
     body = posted[-1]["body"]
     assert body.rstrip().endswith("<!-- review-round:1 -->") and "<!-- coverage:partial -->" in body
+
+
+def test_findings_over_the_cap_are_counted_not_dropped_silently():
+    findings = [{"file": "a.py", "line": 11, "blocking": True, "body": f"f{i}"} for i in range(pr.MAX_FINDINGS + 4)]
+    _, body, *_ = pr.build(review(findings), PATCHES, REPO)
+    assert "4 more findings not shown" in body
+
+
+def test_an_absurd_line_number_is_not_printed():
+    _, body, comments, *_ = pr.build(review([{"file": "a.py", "line": 10 ** 3000, "blocking": True, "body": "x"}]),
+                                     PATCHES, REPO)
+    assert comments == [] and len(body) < 1000
+
+
+def test_an_oversized_body_is_cut_and_keeps_its_round_marker():
+    cut = pr.fit("x" * 70_000 + "\n\n<!-- coverage:partial -->\n\n<!-- review-round:2 -->")
+    assert len(cut) <= pr.MAX_REVIEW
+    assert "<!-- coverage:partial -->" in cut
+    assert cut.endswith("<!-- review-round:2 -->")

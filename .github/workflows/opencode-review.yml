@@ -299,6 +299,8 @@ jobs:
             style: simple words, short sentences, no filler, no repeats. Look for bugs,
             regressions, missing tests, broken types, security, data loss and performance
             bottlenecks. Do not re-report what is already handled.
+            The posted review has limits: 30 findings, 700 characters for each, 400 for the
+            summary. Report all findings anyway, the most serious first; the rest are counted.
 
             ## 1. Read what you already said, then look at what changed
 
